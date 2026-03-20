@@ -1,0 +1,70 @@
+# ════════════════════════════════════════════════════════════════
+#  TASK 3: Backend Deployment + Service (3 replicas)
+# ════════════════════════════════════════════════════════════════
+
+# ── Backend Deployment ────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deployment
+  namespace: todo-app
+  labels:
+    app: backend
+spec:
+  replicas: 3                    # Minimum 3 replicas as required
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: todo-backend:latest   # Built locally (or push to DockerHub)
+          imagePullPolicy: Never       # Use local image (for Minikube)
+          ports:
+            - containerPort: 5000
+          env:
+            - name: PORT
+              value: "5000"
+            - name: MONGO_URI
+              value: "mongodb://mongo-service:27017/tododb"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"         # CPU request used by HPA
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+
+---
+# ── Backend ClusterIP Service ─────────────────────────────────────
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: todo-app
+  labels:
+    app: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - protocol: TCP
+      port: 5000
+      targetPort: 5000
+  type: ClusterIP

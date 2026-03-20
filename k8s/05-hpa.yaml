@@ -1,0 +1,47 @@
+# ════════════════════════════════════════════════════════════════
+#  TASK 5: Horizontal Pod Autoscaler (HPA)
+#  - Min Pods: 2  |  Max Pods: 5  |  CPU Target: 70%
+# ════════════════════════════════════════════════════════════════
+
+# ── HPA for Backend ───────────────────────────────────────────────
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend-hpa
+  namespace: todo-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend-deployment
+  minReplicas: 2                 # Minimum pods
+  maxReplicas: 5                 # Maximum pods
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70 # Scale when CPU > 70%
+
+---
+# ── HPA for Frontend ──────────────────────────────────────────────
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: frontend-hpa
+  namespace: todo-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: frontend-deployment
+  minReplicas: 2                 # Minimum pods
+  maxReplicas: 5                 # Maximum pods
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70 # Scale when CPU > 70%
